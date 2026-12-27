@@ -8,7 +8,7 @@
  * byte stream minimal and the USB transfer throughput as high as possible.
  *
  * Build: Visual Studio 2019+ (see README.md). Requires ftd2xx.h / ftd2xx.lib
- * / ftd2xx.dll from the FTDI CDM/D2XX driver package (not redistributed here).
+ * / ftd2xx.dll from the FTDI CDM/D2XX driver package.
  *
  * Usage:
  *   FT_SPI_PROG.exe                                   -> autodetect / ID check only
