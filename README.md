@@ -1,4 +1,4 @@
-# FT_SPI_FLASH
+# FT_SPI_PROG
 
 Raw-MPSSE SPI NOR flash programmer for the FTDI FT232H / FT2232H, talking
 directly to `FTD2XX.DLL`. No LibMPSSE-SPI wrapper is used - the program
@@ -39,13 +39,13 @@ https://ftdichip.com/drivers/d2xx-drivers/
 
 From it you need three files, which are **not included** in this project
 (FTDI license terms) - copy them into a subfolder named `ftdi` next to
-`FT_SPI_FLASH.c`:
+`FT_SPI_PROG.c`:
 
 ```
-ft_spi_flash\
-  FT_SPI_FLASH.c
-  FT_SPI_FLASH.vcxproj
-  FT_SPI_FLASH.sln
+ft_spi_PROG\
+  FT_SPI_PROG.c
+  FT_SPI_PROG.vcxproj
+  FT_SPI_PROG.sln
   ftdi\
     ftd2xx.h
     ftd2xx.lib     (amd64 version, for x64 build)
@@ -67,14 +67,14 @@ step that does it.
 
 ## 2. Build with Visual Studio 2019+
 
-- Open `FT_SPI_FLASH.sln` in Visual Studio 2019 or newer.
+- Open `FT_SPI_PROG.sln` in Visual Studio 2019 or newer.
 - Select configuration **Release**, platform **x64**.
-- Build (Ctrl+Shift+B). The EXE lands in `x64\Release\FT_SPI_FLASH.exe`.
+- Build (Ctrl+Shift+B). The EXE lands in `x64\Release\FT_SPI_PROG.exe`.
 
 Or from a "Developer Command Prompt for VS 2019" (x64), command-line build:
 
 ```
-msbuild FT_SPI_FLASH.sln /p:Configuration=Release /p:Platform=x64
+msbuild FT_SPI_PROG.sln /p:Configuration=Release /p:Platform=x64
 ```
 
 Make sure `ftd2xx.dll` is either next to the EXE or that the FTDI driver is
@@ -96,8 +96,8 @@ Standard FTDI MPSSE SPI pinout on the ADBUS header:
 ## 4. Usage
 
 ```
-FT_SPI_FLASH.exe
-FT_SPI_FLASH.exe -e|-d|-p|-b [-v] [-a <start_address>] [-f <file.bin>] [-c <clock_hz>]
+FT_SPI_PROG.exe
+FT_SPI_PROG.exe -e|-d|-p|-b [-v] [-a <start_address>] [-f <file.bin>] [-c <clock_hz>]
 ```
 
 Flash size is **never** given on the command line - there is no `-s` flag.
@@ -128,17 +128,17 @@ it took once it finishes.
 Examples:
 
 ```
-FT_SPI_FLASH.exe                                  # detect flash size / check wiring (ID only)
-FT_SPI_FLASH.exe -e                                # mass erase
-FT_SPI_FLASH.exe -d -a 0 -f dump.bin               # dump whole chip
-FT_SPI_FLASH.exe -p -a 0 -f image.bin              # program whole chip
-FT_SPI_FLASH.exe -p -a 0x10000 -f app.bin           # program starting at an offset
-FT_SPI_FLASH.exe -p -f image.bin -v                # program, then verify readback
-FT_SPI_FLASH.exe -v -f image.bin                   # verify only - compare flash to file, no write
-FT_SPI_FLASH.exe -v -a 0x10000 -f app.bin           # verify only, at an offset
-FT_SPI_FLASH.exe -b                                 # blank check the whole chip
-FT_SPI_FLASH.exe -b -a 0x10000                      # blank check from an offset onward
-FT_SPI_FLASH.exe -d -f dump.bin -c 25000000         # dump at a faster 25 MHz clock
+FT_SPI_PROG.exe                                  # detect flash size / check wiring (ID only)
+FT_SPI_PROG.exe -e                                # mass erase
+FT_SPI_PROG.exe -d -a 0 -f dump.bin               # dump whole chip
+FT_SPI_PROG.exe -p -a 0 -f image.bin              # program whole chip
+FT_SPI_PROG.exe -p -a 0x10000 -f app.bin           # program starting at an offset
+FT_SPI_PROG.exe -p -f image.bin -v                # program, then verify readback
+FT_SPI_PROG.exe -v -f image.bin                   # verify only - compare flash to file, no write
+FT_SPI_PROG.exe -v -a 0x10000 -f app.bin           # verify only, at an offset
+FT_SPI_PROG.exe -b                                 # blank check the whole chip
+FT_SPI_PROG.exe -b -a 0x10000                      # blank check from an offset onward
+FT_SPI_PROG.exe -d -f dump.bin -c 25000000         # dump at a faster 25 MHz clock
 ```
 
 ## 5. Redirecting output to a file / log
@@ -149,15 +149,15 @@ redirection works:
 
 ```bat
 :: stdout only (progress, status, timing)
-FT_SPI_FLASH.exe -p -f image.bin -v > log.txt
+FT_SPI_PROG.exe -p -f image.bin -v > log.txt
 
 :: stdout + stderr combined into one file (cmd.exe)
-FT_SPI_FLASH.exe -p -f image.bin -v > log.txt 2>&1
+FT_SPI_PROG.exe -p -f image.bin -v > log.txt 2>&1
 ```
 
 ```powershell
 # PowerShell: redirect both streams
-FT_SPI_FLASH.exe -p -f image.bin -v *> log.txt
+FT_SPI_PROG.exe -p -f image.bin -v *> log.txt
 ```
 
 The EXE detects whether stdout is an interactive console or has been
