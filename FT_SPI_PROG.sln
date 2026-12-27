@@ -1,0 +1,21 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 16
+VisualStudioVersion = 16.0.30114.105
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "FT_SPI_PROG", "FT_SPI_PROG.vcxproj", "{8E7C9C2B-4F1E-4A9A-9B3E-1E3C9B7F2A11}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|x64 = Debug|x64
+		Release|x64 = Release|x64
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{8E7C9C2B-4F1E-4A9A-9B3E-1E3C9B7F2A11}.Debug|x64.ActiveCfg = Debug|x64
+		{8E7C9C2B-4F1E-4A9A-9B3E-1E3C9B7F2A11}.Debug|x64.Build.0 = Debug|x64
+		{8E7C9C2B-4F1E-4A9A-9B3E-1E3C9B7F2A11}.Release|x64.ActiveCfg = Release|x64
+		{8E7C9C2B-4F1E-4A9A-9B3E-1E3C9B7F2A11}.Release|x64.Build.0 = Release|x64
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal
