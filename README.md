@@ -1,22 +1,22 @@
 # FT_SPI_FLASH
 
 Raw-MPSSE SPI NOR flash programmer for the FTDI FT232H / FT2232H, talking
-directly to `FTD2XX.DLL`. No LibMPSSE-SPI wrapper is used ΓÇö the program
+directly to `FTD2XX.DLL`. No LibMPSSE-SPI wrapper is used - the program
 builds MPSSE opcodes by hand and writes them straight to the device, which
 keeps the USB transfer overhead minimal and throughput as high as possible.
 
-## Version 2 ΓÇö performance rewrite
+## Version 2 - performance rewrite
 
 A 4 MB file took ~82 s to program at the default 10 MHz clock in version 1,
-and only dropped to ~77 s at 30 MHz ΓÇö barely moving despite tripling the
+and only dropped to ~77 s at 30 MHz - barely moving despite tripling the
 SPI clock. That was the giveaway that clock speed was never the real
-bottleneck (the SPI bit-clock time for one 256-byte page is ~200 ┬╡s even
+bottleneck (the SPI bit-clock time for one 256-byte page is ~200 µs even
 at 10 MHz). Two actual causes, both fixed in v2:
 
 1. **The write-in-progress poll loop slept a fixed 5 ms between checks.**
    A page program normally finishes in well under 1 ms, so on nearly every
-   page the flash was already done before the code checked again ΓÇö but it
-   paid the 5 ms penalty regardless. 16,384 pages ├ù 5 ms Γëê 82 s, which
+   page the flash was already done before the code checked again - but it
+   paid the 5 ms penalty regardless. 16,384 pages × 5 ms ≈ 82 s, which
    matches the measured total almost exactly; this was, for practical
    purposes, the entire bottleneck. Fixed by polling back-to-back with no
    artificial delay while waiting on a page program (mass erase, which
@@ -25,7 +25,7 @@ at 10 MHz). Two actual causes, both fixed in v2:
    WREN, CS toggle, CS toggle, address header, data, CS toggle), each a
    distinct USB transaction with its own fixed overhead. These are now
    batched into a single buffer and sent as one `FT_Write()` per logical
-   SPI transaction ΓÇö the FTDI chip executes a queued MPSSE byte stream in
+   SPI transaction - the FTDI chip executes a queued MPSSE byte stream in
    order regardless of how many USB packets carried it, so this changes
    nothing electrically, only how many syscalls/USB round-trips it takes.
 
@@ -38,7 +38,7 @@ Download the **CDM / D2XX driver package** from FTDI:
 https://ftdichip.com/drivers/d2xx-drivers/
 
 From it you need three files, which are **not included** in this project
-(FTDI license terms) ΓÇö copy them into a subfolder named `ftdi` next to
+(FTDI license terms) - copy them into a subfolder named `ftdi` next to
 `FT_SPI_FLASH.c`:
 
 ```
@@ -56,11 +56,11 @@ The `.vcxproj` already points its include/lib search paths at `ftdi\`.
 
 **Renaming note:** in the driver download, the 64-bit DLL is named
 `amd64\ftd2xx64.dll`, but `ftd2xx.lib` (the import library you link against)
-expects to load a module literally named `ftd2xx.dll` ΓÇö this is a known
+expects to load a module literally named `ftd2xx.dll` - this is a known
 FTDI packaging quirk, not a typo. Take `ftd2xx64.dll` from the `amd64\`
 folder and **rename your copy to `ftd2xx.dll`**. That renamed file must end
 up next to the built EXE (e.g. `x64\Release\ftd2xx.dll`) so Windows can
-find it at runtime ΓÇö the DLL itself isn't needed for linking, only
+find it at runtime - the DLL itself isn't needed for linking, only
 `ftd2xx.h`/`ftd2xx.lib` are, so Visual Studio won't copy it there for you
 automatically; copy it manually after each build, or add a post-build
 step that does it.
@@ -100,7 +100,7 @@ FT_SPI_FLASH.exe
 FT_SPI_FLASH.exe -e|-d|-p|-b [-v] [-a <start_address>] [-f <file.bin>] [-c <clock_hz>]
 ```
 
-Flash size is **never** given on the command line ΓÇö there is no `-s` flag.
+Flash size is **never** given on the command line - there is no `-s` flag.
 Every run reads the chip's JEDEC ID (`0x9F`) and decodes the capacity byte
 as `size_in_bytes = 1 << capacity_byte`, which is the convention used by
 essentially all mainstream SPI NOR vendors (Winbond, GigaDevice, ISSI,
@@ -108,7 +108,7 @@ Macronix, Micron, Cypress/Spansion, ...).
 
 Running the EXE with **no arguments at all** just opens the FTDI device,
 reads the JEDEC ID, prints the manufacturer/type/capacity and the decoded
-size, and exits ΓÇö a quick way to confirm your wiring is correct before
+size, and exits - a quick way to confirm your wiring is correct before
 erasing/dumping/programming anything.
 
 Each operation (erase, dump, program, verify, blank check) prints how long
@@ -120,7 +120,7 @@ it took once it finishes.
 | `-d` | Dump flash to `<file.bin>` |
 | `-p` | Program flash from `<file.bin>` |
 | `-b` | Blank check: confirm every byte in range reads `0xFF` |
-| `-v` | Verify flash against `<file.bin>`. Combined with `-p`, verifies right after programming. By itself (no `-e`/`-d`/`-p`/`-b`), just compares the flash's current contents to the file ΓÇö no write happens. Requires `-f` either way. |
+| `-v` | Verify flash against `<file.bin>`. Combined with `-p`, verifies right after programming. By itself (no `-e`/`-d`/`-p`/`-b`), just compares the flash's current contents to the file - no write happens. Requires `-f` either way. |
 | `-a <addr>` | Optional start address, decimal or `0x` hex (default `0`) |
 | `-f <file.bin>` | Required for `-d`, `-p`, and `-v` |
 | `-c <clock_hz>` | Optional SPI clock, default `10000000` (10 MHz). Max ~30 MHz. |
@@ -209,7 +209,7 @@ interrupted partway through.
   startup, and the 4-byte read/program opcodes are used).
 - Page Program writes respect 256-byte page boundaries even when the start
   address isn't page-aligned.
-- `-e` is a full chip erase ΓÇö there's no sector/block erase option in this
+- `-e` is a full chip erase - there's no sector/block erase option in this
   build. Add one by sending `0x20` (4KB sector erase) or `0xD8` (64KB block
   erase) with an address if you need partial erase.
 - `-v` reads back flash starting at `-a` for the length of `<file.bin>` and
@@ -230,5 +230,5 @@ interrupted partway through.
 - Default SPI clock is a conservative 10 MHz for signal-integrity margin on
   jumper wires; raise it with `-c` once your wiring is solid (up to ~30 MHz).
 - Verified against the command sets of IS25LP04 (ISSI, 4 Mbit), W25Q64
-  (Winbond, 64 Mbit) and GD25B64 (GigaDevice, 64 Mbit) ΓÇö all three use the
-  opcodes above and the standard JEDEC capacity-byte size encoding. 
+  (Winbond, 64 Mbit) and GD25B64 (GigaDevice, 64 Mbit) - all three use the
+  opcodes above and the standard JEDEC capacity-byte size encoding.
