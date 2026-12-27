@@ -7,64 +7,6 @@
  * command bytes. Does NOT use FTDI's LibMPSSE-SPI wrapper, to keep the
  * byte stream minimal and the USB transfer throughput as high as possible.
  *
- * ===========================================================================
- * VERSION 2 - performance rewrite
- * ===========================================================================
- * Measurement on v1 (4 MB file): ~82 s to program at 10 MHz, ~77 s at 30 MHz.
- * Tripling the SPI clock barely moved the needle, which was the giveaway
- * that the SPI bit-clock time was never the bottleneck - the actual wire
- * time for a 256-byte page is ~200 us at 10 MHz, totally dwarfed by what
- * was actually costing time:
- *
- *   1. SpiWaitWIP() slept a fixed 5 ms between every "is it still busy?"
- *      poll. A page program typically finishes in well under 1 ms, so on
- *      nearly every page the flash was already done before the code even
- *      bothered to check again - but it paid the 5 ms penalty anyway.
- *      16384 pages x 5 ms = ~82 s, which lines up almost exactly with the
- *      measured total. This was, for all practical purposes, the entire
- *      bottleneck. Fixed by polling back-to-back with no artificial delay
- *      for page-program waits (mass erase, which completes in seconds to
- *      minutes anyway, keeps a relaxed poll interval - there's nothing to
- *      gain by hammering the bus there).
- *
- *   2. Each page program issued ~10 separate FT_Write() calls (CS toggle,
- *      WREN opcode, CS toggle, CS toggle, address header, page data, CS
- *      toggle), each a distinct USB transaction with its own fixed
- *      overhead. These are now batched: every logical SPI transaction
- *      (CS assert -> opcode/address/data -> CS deassert, and status polls)
- *      is built into one in-memory buffer and sent with a single
- *      FT_Write() call via a small CmdBuilder helper, regardless of how
- *      many MPSSE opcodes it contains - the FTDI chip executes the whole
- *      queued byte stream in order either way.
- *
- * Net effect: SPI clock speed (-c) now actually matters again, since the
- * fixed per-page overhead that used to swamp it has been removed.
- * ===========================================================================
- * VERSION 2.1 - fixed two issues found in 2.0
- * ===========================================================================
- *   1. Programming got SLOWER in 2.0 (122 s vs 82 s in 1.0 for the same
- *      4 MB file at 10 MHz) despite the changes above. Root cause: Recv()
- *      fell back to Sleep(1) whenever the FTDI queue was momentarily
- *      empty. In 1.0 this was harmless, because the fixed 5 ms wait
- *      before each poll had already given the device time to reply, so
- *      the queue was essentially never empty by the time Recv() checked.
- *      Once that 5 ms wait was removed in 2.0, Recv() started checking
- *      immediately after sending - before the device's 1-byte reply had
- *      any chance to arrive over USB - hitting the empty-queue/Sleep(1)
- *      path on nearly every poll. Windows' default timer resolution
- *      commonly makes Sleep(1) actually take ~15.6 ms, not 1 ms, so this
- *      ended up *worse* than the 5 ms delay it replaced. Fixed by having
- *      Recv() busy-spin (no sleep) for a short bounded window - a 1-3
- *      byte MPSSE reply normally arrives in well under a millisecond -
- *      and only falling back to Sleep(1) if genuinely nothing has
- *      arrived after a few milliseconds.
- *   2. -b (blank check) can now be combined with -e (mass erase): it runs
- *      the blank check immediately after the erase completes, to confirm
- *      the chip actually came out erased. -b still also works standalone,
- *      as before; it's just no longer forced to be mutually exclusive
- *      with -e specifically (it remains mutually exclusive with -d / -p).
- * ===========================================================================
- *
  * Build: Visual Studio 2019+ (see README.md). Requires ftd2xx.h / ftd2xx.lib
  * / ftd2xx.dll from the FTDI CDM/D2XX driver package (not redistributed here).
  *
