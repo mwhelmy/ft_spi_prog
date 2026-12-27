@@ -11,32 +11,13 @@ Download the **CDM / D2XX driver package** from FTDI:
 https://ftdichip.com/drivers/d2xx-drivers/
 
 From it you need three files, which are **not included** in this project
-(FTDI license terms) - copy them into a subfolder named `ftdi` next to
-`FT_SPI_PROG.c`:
+(FTDI license terms) - copy them next to `FT_SPI_PROG.c`:
 
 ```
-ft_spi_prog\
-  FT_SPI_PROG.c
-  FT_SPI_PROG.vcxproj
-  FT_SPI_PROG.sln
-  ftdi\
     ftd2xx.h
     ftd2xx.lib     (amd64 version, for x64 build)
     ftd2xx.dll     (see renaming note below)
 ```
-
-The `.vcxproj` already points its include/lib search paths at `ftdi\`.
-
-**Renaming note:** in the driver download, the 64-bit DLL is named
-`amd64\ftd2xx64.dll`, but `ftd2xx.lib` (the import library you link against)
-expects to load a module literally named `ftd2xx.dll` - this is a known
-FTDI packaging quirk, not a typo. Take `ftd2xx64.dll` from the `amd64\`
-folder and **rename your copy to `ftd2xx.dll`**. That renamed file must end
-up next to the built EXE (e.g. `x64\Release\ftd2xx.dll`) so Windows can
-find it at runtime - the DLL itself isn't needed for linking, only
-`ftd2xx.h`/`ftd2xx.lib` are, so Visual Studio won't copy it there for you
-automatically; copy it manually after each build, or add a post-build
-step that does it.
 
 ## 2. Build with Visual Studio 2019+
 
