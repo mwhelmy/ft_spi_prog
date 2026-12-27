@@ -189,3 +189,39 @@ interrupted partway through.
 - Verified against the command sets of IS25LP04 (ISSI, 4 Mbit), W25Q64
   (Winbond, 64 Mbit) and GD25B64 (GigaDevice, 64 Mbit) - all three use the
   opcodes above and the standard JEDEC capacity-byte size encoding.
+
+  ## 8. Test Cases
+
+- Mass Erase and Black check a `W25Q32BV` (4MB flash) @ 10MHz
+  ```
+  ********        FT_SPI_PROG - version 1.0.0 , April 2026 - by Michael W. Helmy        ********
+  
+  JEDEC ID: Manufacturer=0xEF  MemoryType=0x40  Capacity=0x16
+  Detected flash size: 4194304 bytes (32.00 Mbit)
+  Addressing: 3-byte, SPI clock target: 10000000 Hz
+  Sending WREN + Chip Erase (0xC7)...
+  Waiting for erase to complete (this can take tens of seconds)...
+  Mass erase complete.
+  Mass erase took 4.594 seconds.
+  Blank-checking 4194304 bytes from 0x00000000...
+    4194304 / 4194304 bytes
+  Blank check PASSED: all 4194304 bytes are 0xFF.
+  Blank check took 3.984 seconds.
+  ```
+- Program and Verify a 4MB binary file @ 10MHz
+  ```
+  ********        FT_SPI_PROG - version 1.0.0 , April 2026 - by Michael W. Helmy        ********
+
+  JEDEC ID: Manufacturer=0xEF  MemoryType=0x40  Capacity=0x16
+  Detected flash size: 4194304 bytes (32.00 Mbit)
+  Addressing: 3-byte, SPI clock target: 10000000 Hz
+  Programming 4194304 bytes from ..\Debug\flash_dump.bin to 0x00000000...
+    4194304 / 4194304 bytes
+  Program complete.
+  Program took 18.594 seconds.
+  Verifying 4194304 bytes against 0x00000000...
+    4194304 / 4194304 bytes
+  Verify PASSED: readback matches the input file.
+  Verify took 4.000 seconds.
+  ```
+    
