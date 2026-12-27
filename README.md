@@ -15,7 +15,7 @@ From it you need three files, which are **not included** in this project
 `FT_SPI_PROG.c`:
 
 ```
-ft_spi_flash\
+ft_spi_prog\
   FT_SPI_PROG.c
   FT_SPI_PROG.vcxproj
   FT_SPI_PROG.sln
