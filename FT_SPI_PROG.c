@@ -12,33 +12,40 @@
  *
  * Usage:
  *   FT_SPI_PROG.exe                                   -> autodetect / ID check only
- *   FT_SPI_PROG.exe -e|-d|-p|-b [-a <addr>] [-f <file>] [-c <clock_hz>]
- *   FT_SPI_PROG.exe -p -v -f <file> [-a <addr>] [-c <clock_hz>]  -> program, then verify
- *   FT_SPI_PROG.exe -v   -f <file> [-a <addr>] [-c <clock_hz>]  -> verify only (no programming)
+ *   FT_SPI_PROG.exe -c <clock_hz>                     -> autodetect at a specific clock, no operation
+ *   FT_SPI_PROG.exe -d -f <file> [-a <addr>] [-c <clock_hz>]  -> dump (stands alone)
+ *   FT_SPI_PROG.exe -e|-b|-p|-v [-a <addr>] [-f <file>] [-c <clock_hz>]
+ *   FT_SPI_PROG.exe -e -b -p -v -f <file> [-a <addr>] [-c <clock_hz>]  -> full cycle
  *
  *   (no args)      Open the FTDI device, read the flash's JEDEC ID (9Fh),
  *                  print manufacturer/device/size, and exit. No erase/
  *                  dump/program/blank-check/verify is performed. Use this
- *                  to confirm wiring.
+ *                  to confirm wiring. -c alone (no operation) works the
+ *                  same way, just at the given clock speed.
  *   -e             Mass erase (chip erase). Flash size is auto-detected
  *                  from the JEDEC ID (capacity byte), no -s needed.
- *   -d             Dump flash contents to <file.bin>
+ *   -d             Dump flash contents to <file.bin>. Stands alone - not
+ *                  combined with -e/-b/-p/-v.
  *   -p             Program flash from <file.bin>
  *   -b             Blank check: read the flash and confirm every byte is
  *                  0xFF (erased). Non-zero exit code if it isn't blank.
- *                  Can stand alone, or be combined with -e to blank-check
- *                  the chip right after erasing it.
  *   -v             Verify: read back flash starting at -a for the length
- *                  of <file.bin> and compare it against that file.
- *                  Combined with -p, this runs right after programming
- *                  (verifying what was just written). Used by itself
- *                  (no -e/-d/-p/-b), it just compares the flash's
- *                  current contents against <file.bin> without writing
- *                  anything - still requires -f.
+ *                  of <file.bin> and compare it against that file. Used
+ *                  without -p, it just compares the flash's current
+ *                  contents against <file.bin> without writing anything -
+ *                  still requires -f.
  *   -a <addr>      Optional start address (decimal or 0x.. hex). Default 0.
  *   -f <file.bin>  Output file for -d; input file for -p and for -v.
  *   -c <clock_hz>  Optional SPI clock in Hz (default 10000000 = 10 MHz).
- *                  FT232H/FT2232H max practical SPI clock is ~30 MHz.
+ *                  FT232H/FT2232H max practical SPI clock is ~30 MHz. Can
+ *                  be given on its own, with no operation selected, to
+ *                  just probe the chip at that speed.
+ *
+ * -e, -b, -p, and -v can be freely combined with each other in any subset
+ * (e.g. -e -b, -p -v, or all four together) and always run in this fixed
+ * order regardless of the order they're given on the command line: erase,
+ * then blank check, then program, then verify. -d is the one exception -
+ * it always stands alone, not combined with any of -e/-b/-p/-v.
  *
  * Flash size is never taken from the command line: every operation reads
  * the JEDEC ID (9Fh) first and decodes the capacity byte as log2(bytes),
@@ -50,12 +57,14 @@
  *
  * Examples:
  *   FT_SPI_PROG.exe
+ *   FT_SPI_PROG.exe -c 20000000
  *   FT_SPI_PROG.exe -e
  *   FT_SPI_PROG.exe -d -a 0 -f dump.bin
  *   FT_SPI_PROG.exe -p -a 0 -f image.bin -v
  *   FT_SPI_PROG.exe -v -a 0 -f image.bin
  *   FT_SPI_PROG.exe -b
  *   FT_SPI_PROG.exe -e -b
+ *   FT_SPI_PROG.exe -e -b -p -v -f image.bin
  *
  * Exit codes:
  *   0  Success
@@ -911,21 +920,24 @@ static void Usage(const char* argv0)
     fprintf(stderr,
         "\r\n********        FT_SPI_PROG - version %s , April 2026 - by Michael W. Helmy        ********\r\n\n"
         "Usage: %s                                        (autodetect / ID check only)\n"
-        "       %s -e|-d|-p|-b [-a <start_address>] [-f <file.bin>] [-c <clock_hz>]\n"
-        "       %s -e -b [-a <start_address>] [-c <clock_hz>]       (erase, then blank check)\n"
-        "       %s -p -v -f <file.bin> [-a <addr>] [-c <clock_hz>]  (program, then verify)\n"
-        "       %s -v    -f <file.bin> [-a <addr>] [-c <clock_hz>]  (verify only, no write)\n"
+        "       %s -c <clock_hz>                            (autodetect at a specific clock)\n"
+        "       %s -d -f <file.bin> [-a <addr>] [-c <clock_hz>]    (dump - stands alone)\n"
+        "       %s -e|-b|-p|-v [-a <start_address>] [-f <file.bin>] [-c <clock_hz>]\n"
+        "       %s -e -b -p -v -f <file.bin> [-a <addr>] [-c <clock_hz>]  (full cycle)\n"
         "  -e            Mass erase (chip erase)\n"
-        "  -d            Dump flash contents to <file.bin>\n"
+        "  -d            Dump flash contents to <file.bin>. Stands alone - not\n"
+        "                combined with -e/-b/-p/-v.\n"
         "  -p            Program flash from <file.bin>\n"
-        "  -b            Blank check (confirm the flash reads all 0xFF). Can stand\n"
-        "                alone, or combine with -e to blank-check right after erasing.\n"
+        "  -b            Blank check (confirm the flash reads all 0xFF)\n"
         "  -v            Verify flash against <file.bin>. With -p, verifies right\n"
         "                after programming. By itself, just compares the flash's\n"
         "                current contents to the file (no write) - requires -f.\n"
+        "  -e, -b, -p, -v can be freely combined in any subset and always run in\n"
+        "  this fixed order: erase, then blank check, then program, then verify.\n"
         "  -a <addr>     Optional start address, decimal or 0x hex (default 0)\n"
         "  -f <file.bin> Output file (-d); input file for -p and for -v\n"
-        "  -c <clock_hz> Optional SPI clock in Hz (default 10MHz)\n"
+        "  -c <clock_hz> Optional SPI clock in Hz (default 10MHz). Can be given on\n"
+        "                its own, with no operation, to probe the chip at that speed.\n"
         "Flash size is auto-detected from the JEDEC ID (9Fh)\n"
         "Exit codes: \t0=OK\n\t\t1=file-not-found\n\t\t2=bad-args\n\t\t3=FTDI-open-failed\n"
         "            \t4=FTDI-IO-error\n\t\t5=flash-not-detected\n\t\t6=timeout\n\t\t7=range\n\t\t8=file-IO\n"
@@ -946,10 +958,12 @@ int main(int argc, char** argv)
     const char* filePath = NULL;
     int opErase = 0, opDump = 0, opProgram = 0, opBlankCheck = 0;
     int optVerify = 0;
+    int addrGiven = 0; /* was -a actually passed, as opposed to startAddr's 0 default? */
 
     for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], "-a") == 0 && i + 1 < argc) {
             startAddr = ParseNumber(argv[++i]);
+            addrGiven = 1;
         }
         else if (strcmp(argv[i], "-f") == 0 && i + 1 < argc) {
             filePath = argv[++i];
@@ -983,45 +997,31 @@ int main(int argc, char** argv)
         }
     }
 
-    /* -d, -p, and -e are mutually exclusive with each other. -b is the one
-       exception: it may stand alone, OR ride along with -e (erase, then
-       confirm it actually came out blank) - but not with -d or -p. */
-    int exclusiveOpCount = opDump + opProgram + opErase;
-    if (exclusiveOpCount > 1) {
-        fprintf(stderr, "Specify only one of -e, -d, -p\n");
-        Usage(argv[0]);
-        return EXIT_ERR_ARGS;
-    }
-    if (opBlankCheck && (opDump || opProgram)) {
-        fprintf(stderr, "-b can only be combined with -e, or used by itself\n");
+    /* -e, -b, -p, -v can all be freely combined with each other in any
+       subset - the fixed dispatch order below (erase, blank check,
+       program, verify) is what makes that well-defined regardless of the
+       order they're given on the command line. -d is the one exception:
+       it always stands alone, since there's no sensible place for "dump"
+       in that erase/program pipeline. */
+    int combinableOps = opErase || opBlankCheck || opProgram || optVerify;
+    if (opDump && combinableOps) {
+        fprintf(stderr, "-d must be used by itself (not combined with -e, -b, -p, or -v)\n");
         Usage(argv[0]);
         return EXIT_ERR_ARGS;
     }
 
-    /* -v either rides along with -p (verify right after programming), or - if
-       none of -e/-d/-p/-b was given - stands on its own as a read-flash-and-
-       compare-to-file operation. Any other combination (e.g. -v with -e,
-       -d or -b) doesn't make sense. */
-    int anySelectedOp = opErase || opDump || opProgram || opBlankCheck;
-    int opVerifyOnly = 0;
-    if (optVerify) {
-        if (!anySelectedOp) {
-            opVerifyOnly = 1;
-        }
-        else if (!opProgram) {
-            fprintf(stderr, "-v can only be combined with -p, or used by itself\n");
-            Usage(argv[0]);
-            return EXIT_ERR_ARGS;
-        }
-        /* else: optVerify && opProgram -> verify-after-program, handled by DoProgram */
-    }
+    int anySelectedOp = opDump || combinableOps;
 
-    if (!anySelectedOp && !opVerifyOnly && argc > 1) {
-        /* Args were given but none of them selected an operation (e.g. only -a/-c/-f). */
+    /* -c (and nothing else) is always allowed with no operation selected -
+       e.g. to just probe the chip at a different clock speed. -a and -f
+       only make sense alongside an actual operation, so those two still
+       require one. */
+    if (!anySelectedOp && (addrGiven || filePath != NULL)) {
+        fprintf(stderr, "-a and -f require an operation (-e, -d, -p, -b, or -v)\n");
         Usage(argv[0]);
         return EXIT_ERR_ARGS;
     }
-    if ((opDump || opProgram || opVerifyOnly) && filePath == NULL) {
+    if ((opDump || opProgram || optVerify) && filePath == NULL) {
         fprintf(stderr, "-f <file.bin> is required for dump, program and verify\n");
         return EXIT_ERR_ARGS;
     }
@@ -1044,8 +1044,9 @@ int main(int argc, char** argv)
     printf("JEDEC ID: Manufacturer=0x%02X  MemoryType=0x%02X  Capacity=0x%02X\n", mfg, memType, cap);
     printf("Detected flash size: %lu bytes (%.2f Mbit)\n", (unsigned long)totalBytes, mbit);
 
-    if (!anySelectedOp && !opVerifyOnly) {
-        /* No operation requested: this was just a connection / ID check. */
+    if (!anySelectedOp) {
+        /* No operation requested: this was just a connection / ID check
+           (optionally at a specific -c clock). */
         CloseMPSSE(h);
         return EXIT_OK;
     }
@@ -1065,23 +1066,29 @@ int main(int argc, char** argv)
         SpiEnter4ByteMode(h);
     }
 
-    if (opErase) {
-        SpiMassErase(h);
+    if (opDump) {
+        /* -d always stands alone (enforced above), so nothing else to check here. */
+        DoDump(h, startAddr, totalBytes, filePath, use4Byte);
+    }
+    else {
+        /* -e, -b, -p, -v: run whichever of these were selected, always in
+           this fixed order, regardless of the order given on the command
+           line. -v only gets its own standalone step here when -p wasn't
+           also given - with -p, DoProgram() itself does the verify
+           immediately after programming (reusing the already-loaded file
+           buffer rather than reading the file twice). */
+        if (opErase) {
+            SpiMassErase(h);
+        }
         if (opBlankCheck) {
             DoBlankCheck(h, startAddr, totalBytes, use4Byte);
         }
-    }
-    else if (opDump) {
-        DoDump(h, startAddr, totalBytes, filePath, use4Byte);
-    }
-    else if (opProgram) {
-        DoProgram(h, startAddr, totalBytes, filePath, use4Byte, optVerify);
-    }
-    else if (opBlankCheck) {
-        DoBlankCheck(h, startAddr, totalBytes, use4Byte);
-    }
-    else if (opVerifyOnly) {
-        DoVerifyOnly(h, startAddr, totalBytes, filePath, use4Byte);
+        if (opProgram) {
+            DoProgram(h, startAddr, totalBytes, filePath, use4Byte, optVerify);
+        }
+        else if (optVerify) {
+            DoVerifyOnly(h, startAddr, totalBytes, filePath, use4Byte);
+        }
     }
 
     CloseMPSSE(h);
