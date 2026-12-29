@@ -51,7 +51,10 @@ Standard FTDI MPSSE SPI pinout on the ADBUS header:
 
 ```
 FT_SPI_PROG.exe
-FT_SPI_PROG.exe -e|-d|-p|-b [-v] [-a <start_address>] [-f <file.bin>] [-c <clock_hz>]
+FT_SPI_PROG.exe -c <clock_hz>
+FT_SPI_PROG.exe -d -f <file.bin> [-a <start_address>] [-c <clock_hz>]
+FT_SPI_PROG.exe -e|-b|-p|-v [-a <start_address>] [-f <file.bin>] [-c <clock_hz>]
+FT_SPI_PROG.exe -e -b -p -v -f <file.bin> [-a <start_address>] [-c <clock_hz>]
 ```
 
 Flash size is **never** given on the command line - there is no `-s` flag.
@@ -63,26 +66,36 @@ Macronix, Micron, Cypress/Spansion, ...).
 Running the EXE with **no arguments at all** just opens the FTDI device,
 reads the JEDEC ID, prints the manufacturer/type/capacity and the decoded
 size, and exits - a quick way to confirm your wiring is correct before
-erasing/dumping/programming anything.
+erasing/dumping/programming anything. `-c` on its own (no operation flag)
+works the same way, just at the clock speed you give it - handy for
+probing the chip at a specific speed before deciding what to do.
 
 Each operation (erase, dump, program, verify, blank check) prints how long
 it took once it finishes.
 
+**`-e`, `-b`, `-p`, and `-v` can all be freely combined with each other in
+any subset** - any one alone, any pair, three of them, or all four - and
+whichever you select always run in this fixed order, regardless of the
+order you type the flags in: **erase, then blank check, then program,
+then verify**. `-d` is the one exception: it always stands alone, not
+combined with any of `-e`/`-b`/`-p`/`-v`.
+
 | Flag | Meaning |
 |---|---|
 | `-e` | Mass erase (chip erase) |
-| `-d` | Dump flash to `<file.bin>` |
+| `-d` | Dump flash to `<file.bin>`. Stands alone - not combined with `-e`/`-b`/`-p`/`-v`. |
 | `-p` | Program flash from `<file.bin>` |
-| `-b` | Blank check: confirm every byte in range reads `0xFF`. Can stand alone, or combine with `-e` to blank-check right after erasing. |
-| `-v` | Verify flash against `<file.bin>`. Combined with `-p`, verifies right after programming. By itself (no `-e`/`-d`/`-p`/`-b`), just compares the flash's current contents to the file - no write happens. Requires `-f` either way. |
+| `-b` | Blank check: confirm every byte in range reads `0xFF` |
+| `-v` | Verify flash against `<file.bin>`. With `-p` in the same run, verifies right after programming (reusing the already-loaded file, not re-reading it). Without `-p`, just compares the flash's current contents to the file - no write happens. Requires `-f` either way. |
 | `-a <addr>` | Optional start address, decimal or `0x` hex (default `0`) |
 | `-f <file.bin>` | Required for `-d`, `-p`, and `-v` |
-| `-c <clock_hz>` | Optional SPI clock, default `10000000` (10 MHz). Max ~30 MHz. |
+| `-c <clock_hz>` | Optional SPI clock, default `10000000` (10 MHz). Max ~30 MHz. Can be used on its own with no operation selected. |
 
 Examples:
 
 ```
 FT_SPI_PROG.exe                                  # detect flash size / check wiring (ID only)
+FT_SPI_PROG.exe -c 20000000                        # same, but probe at a specific clock
 FT_SPI_PROG.exe -e                                # mass erase
 FT_SPI_PROG.exe -e -b                              # mass erase, then confirm it came out blank
 FT_SPI_PROG.exe -d -a 0 -f dump.bin               # dump whole chip
@@ -94,6 +107,7 @@ FT_SPI_PROG.exe -v -a 0x10000 -f app.bin           # verify only, at an offset
 FT_SPI_PROG.exe -b                                 # blank check the whole chip
 FT_SPI_PROG.exe -b -a 0x10000                      # blank check from an offset onward
 FT_SPI_PROG.exe -d -f dump.bin -c 25000000         # dump at a faster 25 MHz clock
+FT_SPI_PROG.exe -e -b -p -v -f image.bin           # full cycle: erase, blank check, program, verify
 ```
 
 ## 5. Redirecting output to a file / log
@@ -169,18 +183,29 @@ interrupted partway through.
   erase) with an address if you need partial erase.
 - `-v` reads back flash starting at `-a` for the length of `<file.bin>` and
   compares it byte-for-byte against that file; it does not touch the rest
-  of the chip. Combined with `-p` it runs immediately after programming
-  (verifying what was just written). Used by itself, it doesn't program
-  anything first - it just checks whatever is currently on the chip
-  against the given file, which is handy for confirming a chip you
+  of the chip. In the same run as `-p` it runs immediately after
+  programming (verifying what was just written, using the file already
+  loaded in memory rather than reading it twice). Without `-p`, it doesn't
+  program anything first - it just checks whatever is currently on the
+  chip against the given file, which is handy for confirming a chip you
   programmed earlier (or received pre-programmed) still matches. On the
   first mismatch it reports the offset and the expected vs. actual byte
   and the process exits with code 10.
 - `-b` blank check reads from `-a` (default `0`) to the end of the
   detected chip size and confirms every byte is `0xFF`. On the first
   non-`0xFF` byte it reports the offset and value and exits with code 9.
-  Combined with `-e` (`-e -b`), the blank check runs right after the
-  erase finishes, as a single command to erase-and-confirm.
+- `-e`, `-b`, `-p`, and `-v` are fully combinable with each other - any
+  subset of them can be given together in one run, and they always
+  execute in the fixed order erase -> blank check -> program -> verify,
+  no matter what order the flags appear in on the command line. For
+  example, `-e -b -p -v -f image.bin` erases the chip, confirms it came
+  out blank, programs it from `image.bin`, then verifies the result - all
+  in a single command. `-d` is the only flag that can't join this group;
+  it always runs by itself.
+- `-c` can be given with no operation at all (just `FT_SPI_PROG.exe -c
+  <clock_hz>`), to check the connection and read the JEDEC ID at a
+  specific clock speed. `-a` and `-f` still require an actual operation to
+  attach to, since neither means anything on their own.
 - The program opens the **first** FTDI device (`FT_Open(0, ...)`), i.e.
   channel A on a multi-channel device. If you have several FTDI devices
   attached, use `FT_ListDevices` / `FT_OpenEx` to target a specific one.
@@ -224,4 +249,3 @@ interrupted partway through.
   Verify PASSED: readback matches the input file.
   Verify took 4.000 seconds.
   ```
-    
