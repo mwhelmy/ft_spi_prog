@@ -246,3 +246,27 @@ interrupted partway through.
   Verify PASSED: readback matches the input file.
   Verify took 4.000 seconds.
   ```
+- Mass Erase, Blank Check, Program, and Verify `MX25L25645G` (1 Gbit) @ 10MHz
+  ```
+  ********        FT_SPI_PROG - version 1.0.0 , April 2026 - by Michael W. Helmy        ********
+
+  JEDEC ID: Manufacturer=0xC2  MemoryType=0x20  Capacity=0x19
+  Detected flash size: 33554432 bytes (256.00 Mbit)
+  Addressing: 4-byte, SPI clock target: 10000000 Hz
+  Sending WREN + Chip Erase (0xC7)...
+  Waiting for erase to complete (this can take tens of seconds)...
+  Mass erase complete.
+  Mass erase took 83.468 seconds.
+  Blank-checking 33554432 bytes from 0x00000000...
+    33554432 / 33554432 bytes
+  Blank check PASSED: all 33554432 bytes are 0xFF.
+  Blank check took 32.282 seconds.
+  Programming 33554432 bytes from dummy_test_data.bin to 0x00000000...
+    33554432 / 33554432 bytes
+  Program complete.
+  Program took 106.593 seconds.
+  Verifying 33554432 bytes against 0x00000000...
+    33554432 / 33554432 bytes
+  Verify PASSED: readback matches the input file.
+  Verify took 32.235 seconds.
+  ```
