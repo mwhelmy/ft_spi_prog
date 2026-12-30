@@ -83,7 +83,7 @@ combined with any of `-e`/`-b`/`-p`/`-v`.
 |---|---|
 | `-e` | Mass erase (chip erase) |
 | `-d` | Dump flash to `<file.bin>`. Stands alone - not combined with `-e`/`-b`/`-p`/`-v`. |
-| `-p` | Program flash from `<file.bin>` |
+| `-p` | Program flash from `<file.bin>` Requires `-f`|
 | `-b` | Blank check: confirm every byte in range reads `0xFF` |
 | `-v` | Verify flash against `<file.bin>`. With `-p` in the same run, verifies right after programming (reusing the already-loaded file, not re-reading it). Without `-p`, just compares the flash's current contents to the file - no write happens. Requires `-f` either way. |
 | `-a <addr>` | Optional start address, decimal or `0x` hex (default `0`) |
