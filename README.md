@@ -83,7 +83,7 @@ combined with any of `-e`/`-b`/`-p`/`-v`.
 |---|---|
 | `-e` | Mass erase (chip erase) |
 | `-d` | Dump flash to `<file.bin>`. Stands alone - not combined with `-e`/`-b`/`-p`/`-v`. |
-| `-p` | Program flash from `<file.bin>` Requires `-f`|
+| `-p` | Program flash from `<file.bin>`.  Requires `-f`|
 | `-b` | Blank check: confirm every byte in range reads `0xFF` |
 | `-v` | Verify flash against `<file.bin>`. With `-p` in the same run, verifies right after programming (reusing the already-loaded file, not re-reading it). Without `-p`, just compares the flash's current contents to the file - no write happens. Requires `-f` either way. |
 | `-a <addr>` | Optional start address, decimal or `0x` hex (default `0`) |
@@ -178,16 +178,14 @@ interrupted partway through.
 - Page Program writes respect 256-byte page boundaries even when the start
   address isn't page-aligned.
 - `-e` is a full chip erase - there's no sector/block erase option in this
-  build. Add one by sending `0x20` (4KB sector erase) or `0xD8` (64KB block
-  erase) with an address if you need partial erase.
+  build.
 - `-v` reads back flash starting at `-a` for the length of `<file.bin>` and
   compares it byte-for-byte against that file; it does not touch the rest
   of the chip. In the same run as `-p` it runs immediately after
   programming (verifying what was just written, using the file already
   loaded in memory rather than reading it twice). Without `-p`, it doesn't
   program anything first - it just checks whatever is currently on the
-  chip against the given file, which is handy for confirming a chip you
-  programmed earlier (or received pre-programmed) still matches. On the
+  chip against the given file. On the
   first mismatch it reports the offset and the expected vs. actual byte
   and the process exits with code 10.
 - `-b` blank check reads from `-a` (default `0`) to the end of the
