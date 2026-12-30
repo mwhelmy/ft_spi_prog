@@ -1044,16 +1044,21 @@ int main(int argc, char** argv)
     printf("JEDEC ID: Manufacturer=0x%02X  MemoryType=0x%02X  Capacity=0x%02X\n", mfg, memType, cap);
     printf("Detected flash size: %lu bytes (%.2f Mbit)\n", (unsigned long)totalBytes, mbit);
 
+    /* use4Byte only depends on totalBytes (already known here), not on
+       whether an operation was actually selected, so compute and print it
+       (along with the clock actually in use) unconditionally - including
+       in the bare ID-check / "-c <clock_hz> only" case below - rather than
+       only when an operation goes on to run. */
+    int use4Byte = (totalBytes > 16UL * 1024UL * 1024UL); /* >16MB needs 4-byte addressing */
+    printf("Addressing: %s, SPI clock target: %lu Hz\n",
+        use4Byte ? "4-byte" : "3-byte", (unsigned long)g_clockHz);
+
     if (!anySelectedOp) {
         /* No operation requested: this was just a connection / ID check
            (optionally at a specific -c clock). */
         CloseMPSSE(h);
         return EXIT_OK;
     }
-
-    int use4Byte = (totalBytes > 16UL * 1024UL * 1024UL); /* >16MB needs 4-byte addressing */
-    printf("Addressing: %s, SPI clock target: %lu Hz\n",
-        use4Byte ? "4-byte" : "3-byte", (unsigned long)g_clockHz);
 
     if (startAddr >= totalBytes) {
         CloseMPSSE(h);
