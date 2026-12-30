@@ -57,7 +57,7 @@ FT_SPI_PROG.exe -e|-b|-p|-v [-a <start_address>] [-f <file.bin>] [-c <clock_hz>]
 FT_SPI_PROG.exe -e -b -p -v -f <file.bin> [-a <start_address>] [-c <clock_hz>]
 ```
 
-Flash size is **never** given on the command line - there is no `-s` flag.
+Flash size is **never** given on the command line.
 Every run reads the chip's JEDEC ID (`0x9F`) and decodes the capacity byte
 as `size_in_bytes = 1 << capacity_byte`, which is the convention used by
 essentially all mainstream SPI NOR vendors (Winbond, GigaDevice, ISSI,
