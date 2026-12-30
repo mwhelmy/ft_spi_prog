@@ -209,7 +209,7 @@ interrupted partway through.
 - Default SPI clock is a conservative 10 MHz for signal-integrity margin on
   jumper wires; raise it with `-c` once your wiring is solid (up to ~30 MHz).
 - Verified against the command sets of IS25LP04 (ISSI, 4 Mbit), W25Q64
-  (Winbond, 64 Mbit) and GD25B64 (GigaDevice, 64 Mbit) - all three use the
+  (Winbond, 64 Mbit), GD25B64 (GigaDevice, 64 Mbit) and MX25L25645 (Macronix 1 Gbit) - all four use the
   opcodes above and the standard JEDEC capacity-byte size encoding.
 
   ## 8. Test Cases
