@@ -10,8 +10,7 @@ keeps the USB transfer overhead minimal and throughput as high as possible.
 Download the **CDM / D2XX driver package** from FTDI:
 https://ftdichip.com/drivers/d2xx-drivers/
 
-From it you need three files, which are **not included** in this project
-(FTDI license terms) - copy them next to `FT_SPI_PROG.c`:
+From it you need three files, copy them next to `FT_SPI_PROG.c`:
 
 ```
     ftd2xx.h
