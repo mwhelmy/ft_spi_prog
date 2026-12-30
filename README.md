@@ -214,7 +214,7 @@ interrupted partway through.
 
   ## 8. Test Cases
 
-- Mass Erase and Black check a `W25Q32BV` (4MB flash) @ 10MHz
+- Mass Erase and Blank check a `W25Q32BV` (4MB flash) @ 10MHz
   ```
   ********        FT_SPI_PROG - version 1.0.0 , April 2026 - by Michael W. Helmy        ********
   
