@@ -270,3 +270,7 @@ interrupted partway through.
   Verify PASSED: readback matches the input file.
   Verify took 32.235 seconds.
   ```
+
+## 9. License
+
+This project is licensed under the MIT License — see [LICENSE](LICENSE) for details.
