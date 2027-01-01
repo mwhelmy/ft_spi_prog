@@ -97,7 +97,7 @@
 #define FT_SPI_PROG_VERSION "1.0.0"
 
     /* ------------------------------------------------------------------- */
-    /* Exit codes                                                            */
+    /* Exit codes                                                          */
     /* ------------------------------------------------------------------- */
 #define EXIT_OK                     0
 #define EXIT_ERR_FILE_NOT_FOUND     1
@@ -112,7 +112,7 @@
 #define EXIT_ERR_VERIFY_FAILED      10
 
 /* ------------------------------------------------------------------- */
-/* MPSSE opcodes (FTDI AN_108)                                          */
+/* MPSSE opcodes (FTDI AN_108)                                         */
 /* ------------------------------------------------------------------- */
 #define MPSSE_SET_DATA_BITS_LOW   0x80
 #define MPSSE_GET_DATA_BITS_LOW   0x81
@@ -139,7 +139,7 @@
 #define PIN_CS   0x08   /* ADBUS3 - CS#  */
 
 /* ------------------------------------------------------------------- */
-/* SPI NOR flash opcodes (JEDEC standard)                                */
+/* SPI NOR flash opcodes (JEDEC standard)                              */
 /* ------------------------------------------------------------------- */
 #define OPCODE_WREN        0x06
 #define OPCODE_WRDI        0x04
@@ -179,7 +179,7 @@ static void InitConsoleDetect(void)
 }
 
 /* ------------------------------------------------------------------- */
-/* Timing helpers                                                       */
+/* Timing helpers                                                      */
 /* ------------------------------------------------------------------- */
 static ULONGLONG TimeNowMs(void)
 {
@@ -194,7 +194,7 @@ static void PrintElapsed(const char* label, ULONGLONG startMs)
 }
 
 /* ------------------------------------------------------------------- */
-/* Progress printing (console-aware)                                    */
+/* Progress printing (console-aware)                                   */
 /* ------------------------------------------------------------------- */
 /* On a real console: a single line updated in place with "\r", like
    before. When redirected to a file/pipe: "\r" would just be written
@@ -237,7 +237,7 @@ static void ProgressFinish(void)
 }
 
 /* ------------------------------------------------------------------- */
-/* Error helpers                                                        */
+/* Error helpers                                                       */
 /* ------------------------------------------------------------------- */
 static void Fail(int code, const char* msg)
 {
@@ -252,7 +252,7 @@ static void FailFT(int code, const char* msg, FT_STATUS st)
 }
 
 /* ------------------------------------------------------------------- */
-/* Low level D2XX byte I/O                                              */
+/* Low level D2XX byte I/O                                             */
 /* ------------------------------------------------------------------- */
 static void Send(FT_HANDLE h, const BYTE* buf, DWORD len)
 {
@@ -262,22 +262,6 @@ static void Send(FT_HANDLE h, const BYTE* buf, DWORD len)
     if (written != len) Fail(EXIT_ERR_FTDI_IO, "FT_Write short write");
 }
 
-/* v2.0 regression: this used to fall back to Sleep(1) the instant the
-   queue was empty. That was harmless in v1, where the *caller* (the old
-   fixed 5 ms WIP poll interval) had already given the device plenty of
-   time to respond before checking, so the queue was essentially always
-   non-empty by the time Recv() looked. Once SpiWaitWIP's artificial delay
-   was removed (see the v2 changelog above), Recv() started getting called
-   immediately after Send() - before the device's tiny 1-3 byte reply had
-   any chance to travel back over USB - so it hit the empty-queue branch on
-   nearly every single poll. Windows' default timer resolution commonly
-   makes Sleep(1) actually take ~15.6 ms, not 1 ms, so what looked like a
-   harmless fallback turned into a *worse* per-poll penalty than the 5 ms
-   delay v2 was trying to remove (hence programming getting slower, not
-   faster). Fix: busy-spin checking the queue with no sleep at all for a
-   short bounded window - a 1-3 byte MPSSE response normally arrives in
-   well under a millisecond - and only fall back to Sleep(1) if nothing
-   has shown up after a few milliseconds, which would be unusual. */
 static void Recv(FT_HANDLE h, BYTE* buf, DWORD len)
 {
     DWORD total = 0;
@@ -305,18 +289,8 @@ static void Recv(FT_HANDLE h, BYTE* buf, DWORD len)
 }
 
 /* ------------------------------------------------------------------- */
-/* MPSSE command batching (CmdBuilder)                                   */
+/* MPSSE command batching (CmdBuilder)                                  */
 /* ------------------------------------------------------------------- */
-/* v1 issued a separate FT_Write() for every single MPSSE opcode (CS
-   toggle, opcode byte, address bytes, data...) - a page program ended up
-   as ~10 distinct USB transactions, each paying its own fixed overhead.
-   The FTDI MPSSE engine just executes whatever byte stream it receives,
-   in order, regardless of how many USB packets carried it - so an entire
-   logical SPI transaction (CS low -> opcode/address/data -> CS high, or a
-   status-register poll) can be assembled into one buffer and sent with a
-   single FT_Write(). CmdBuilder does that assembly; CB_Flush() is the one
-   point where bytes actually go out over USB (and, if any reads were
-   queued, where the single matching Recv() happens). */
 #define CMDBUF_MAX 512 /* largest real use: WREN + PP header+256B page ~= 290 bytes */
 
 typedef struct {
@@ -404,7 +378,7 @@ static void CB_Flush(FT_HANDLE h, CmdBuilder* cb, BYTE* readBufOut)
 }
 
 /* ------------------------------------------------------------------- */
-/* MPSSE / device init                                                  */
+/* MPSSE / device init                                                 */
 /* ------------------------------------------------------------------- */
 static DWORD ClockDivisorFromHz(DWORD hz)
 {
@@ -505,7 +479,7 @@ static void CloseMPSSE(FT_HANDLE h)
 }
 
 /* ------------------------------------------------------------------- */
-/* SPI NOR flash commands                                               */
+/* SPI NOR flash commands                                              */
 /* ------------------------------------------------------------------- */
 static void SpiCmd(FT_HANDLE h, BYTE opcode)
 {
@@ -672,7 +646,7 @@ static void SpiPageProgram(FT_HANDLE h, DWORD addr, const BYTE* data, DWORD len,
 }
 
 /* ------------------------------------------------------------------- */
-/* High level operations                                                */
+/* High level operations                                               */
 /* ------------------------------------------------------------------- */
 static void DoDump(FT_HANDLE h, DWORD startAddr, DWORD totalBytes, const char* path, int use4Byte)
 {
